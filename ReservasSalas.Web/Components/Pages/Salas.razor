@@ -1,0 +1,180 @@
+﻿@page "/salas"
+@rendermode InteractiveServer
+@inject ApiService Api
+
+<h3>Administrar Salas</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="card p-3 mb-4">
+    <h5>@(editando ? "Editar Sala" : "Nueva Sala")</h5>
+
+    <input class="form-control mb-2"
+           placeholder="Nombre"
+           @bind="sala.Nombre" />
+
+    <input type="number"
+           class="form-control mb-2"
+           placeholder="Capacidad"
+           @bind="sala.Capacidad" />
+
+    <input class="form-control mb-2"
+           placeholder="Ubicación"
+           @bind="sala.Ubicacion" />
+
+    <select class="form-control mb-2"
+            @bind="sala.Tipo">
+        <option value="0">Matutina</option>
+        <option value="1">Vespertina</option>
+        <option value="2">Tiempo Completo</option>
+    </select>
+
+    <label>Hora Inicio</label>
+    <input type="time"
+           class="form-control mb-2"
+           value="@horaInicioString"
+           @onchange="OnHoraInicioChanged" />
+
+    <label>Hora Fin</label>
+    <input type="time"
+           class="form-control mb-3"
+           value="@horaFinString"
+           @onchange="OnHoraFinChanged" />
+
+    <button class="btn btn-success" @onclick="Guardar">
+        @(editando ? "Actualizar" : "Crear")
+    </button>
+</div>
+
+<table class="table table-bordered">
+    <thead>
+        <tr>
+            <th>Nombre</th>
+            <th>Capacidad</th>
+            <th>Ubicación</th>
+            <th>Tipo</th>
+            <th>Horario</th>
+            <th>Acciones</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var s in salas)
+        {
+            <tr>
+                <td>@s.Nombre</td>
+                <td>@s.Capacidad</td>
+                <td>@s.Ubicacion</td>
+                <td>@MostrarTipo(s.Tipo)</td>
+                <td>@s.HoraInicio - @s.HoraFin</td>
+                <td>
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="() => Editar(s)">
+                        Editar
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="() => Eliminar(s.Id)">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    List<Sala> salas = new();
+    Sala sala = new();
+    bool editando = false;
+    string? error;
+
+    string horaInicioString = "08:00";
+    string horaFinString = "12:00";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    async Task Cargar()
+    {
+        salas = await Api.GetSalas();
+    }
+
+    async Task Guardar()
+    {
+        try
+        {
+            error = null;
+
+            sala.HoraInicio = TimeSpan.Parse(horaInicioString);
+            sala.HoraFin = TimeSpan.Parse(horaFinString);
+
+            if (editando)
+                await Api.ActualizarSala(sala);
+            else
+                await Api.CrearSala(sala);
+
+            sala = new Sala();
+            horaInicioString = "08:00";
+            horaFinString = "12:00";
+            editando = false;
+
+            await Cargar();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    void Editar(Sala s)
+    {
+        sala = new Sala
+        {
+            Id = s.Id,
+            Nombre = s.Nombre,
+            Capacidad = s.Capacidad,
+            Ubicacion = s.Ubicacion,
+            Tipo = s.Tipo,
+            HoraInicio = s.HoraInicio,
+            HoraFin = s.HoraFin
+        };
+
+        horaInicioString = s.HoraInicio.ToString(@"hh\:mm");
+        horaFinString = s.HoraFin.ToString(@"hh\:mm");
+
+        editando = true;
+    }
+
+    async Task Eliminar(int id)
+    {
+        await Api.EliminarSala(id);
+        await Cargar();
+    }
+
+    void OnHoraInicioChanged(ChangeEventArgs e)
+    {
+        horaInicioString = e.Value?.ToString() ?? "08:00";
+    }
+
+    void OnHoraFinChanged(ChangeEventArgs e)
+    {
+        horaFinString = e.Value?.ToString() ?? "12:00";
+    }
+
+    string MostrarTipo(int tipo)
+    {
+        return tipo switch
+        {
+            0 => "Matutina",
+            1 => "Vespertina",
+            2 => "Tiempo Completo",
+            _ => "Desconocido"
+        };
+    }
+}

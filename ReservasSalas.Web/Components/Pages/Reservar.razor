@@ -1,0 +1,114 @@
+﻿@page "/reservar"
+@rendermode InteractiveServer
+@inject ApiService Api
+
+<h3>Nueva Reservación</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-success">@mensaje</div>
+}
+
+<div class="mb-3">
+    <label>Sala</label>
+    <select class="form-control" @bind="model.SalaId">
+        @foreach (var sala in salas)
+        {
+            <option value="@sala.Id">@sala.Nombre</option>
+        }
+    </select>
+</div>
+
+<div class="mb-3">
+    <label>Grupo</label>
+    <select class="form-control" @bind="model.GrupoId">
+        @foreach (var grupo in grupos)
+        {
+            <option value="@grupo.Id">@grupo.Nombre</option>
+        }
+    </select>
+</div>
+
+<div class="mb-3">
+    <label>Inicio</label>
+    <input type="datetime-local"
+           class="form-control"
+           value="@fechaInicioString"
+           @onchange="OnFechaInicioChanged" />
+</div>
+
+<div class="mb-3">
+    <label>Fin</label>
+    <input type="datetime-local"
+           class="form-control"
+           value="@fechaFinString"
+           @onchange="OnFechaFinChanged" />
+</div>
+
+<button class="btn btn-primary" @onclick="Guardar">
+    Reservar
+</button>
+
+@code {
+
+    List<Sala> salas = new();
+    List<Grupo> grupos = new();
+    Reservacion model = new();
+
+    string fechaInicioString = DateTime.Now.ToString("yyyy-MM-ddTHH:mm");
+    string fechaFinString = DateTime.Now.AddHours(1).ToString("yyyy-MM-ddTHH:mm");
+
+    string? error;
+    string? mensaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        salas = await Api.GetSalas();
+        grupos = await Api.GetGrupos();
+
+        if (salas.Any())
+            model.SalaId = salas.First().Id;
+
+        if (grupos.Any())
+            model.GrupoId = grupos.First().Id;
+    }
+
+
+
+    void OnFechaInicioChanged(ChangeEventArgs e)
+    {
+        fechaInicioString = e.Value?.ToString() ?? "";
+    }
+
+    void OnFechaFinChanged(ChangeEventArgs e)
+    {
+        fechaFinString = e.Value?.ToString() ?? "";
+    }
+
+    async Task Guardar()
+    {
+        try
+        {
+            error = null;
+            mensaje = null;
+
+            model.FechaInicio = DateTime.Parse(fechaInicioString);
+            model.FechaFin = DateTime.Parse(fechaFinString);
+
+            await Api.CrearReservacion(model);
+
+            mensaje = "Reservación creada correctamente ✅";
+
+            model = new Reservacion();
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+}

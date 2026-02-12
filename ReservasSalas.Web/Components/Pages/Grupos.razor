@@ -1,0 +1,83 @@
+﻿@page "/grupos"
+@rendermode InteractiveServer
+@inject ApiService Api
+
+<h3>Administrar Grupos</h3>
+
+<input class="form-control mb-2"
+       placeholder="Nombre"
+       @bind="grupo.Nombre" />
+
+<button class="btn btn-success mb-3"
+        @onclick="Guardar">
+    @(editando ? "Actualizar" : "Crear")
+</button>
+
+<table class="table table-bordered">
+    <tbody>
+        @foreach (var g in grupos)
+        {
+            <tr>
+                <td>@g.Nombre</td>
+                <td>
+                    <button class="btn btn-warning btn-sm"
+                            @onclick="() => Editar(g)">
+                        Editar
+                    </button>
+
+                    <button class="btn btn-danger btn-sm"
+                            @onclick="() => Eliminar(g.Id)">
+                        Eliminar
+                    </button>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+
+    List<Grupo> grupos = new();
+    Grupo grupo = new();
+    bool editando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Cargar();
+    }
+
+    async Task Cargar()
+    {
+        grupos = await Api.GetGrupos();
+    }
+
+    async Task Guardar()
+    {
+        if (editando)
+            await Api.ActualizarGrupo(grupo);
+        else
+            await Api.CrearGrupo(grupo);
+
+        grupo = new Grupo();
+        editando = false;
+
+        await Cargar();
+    }
+
+    void Editar(Grupo g)
+    {
+        grupo = new Grupo
+        {
+            Id = g.Id,
+            Nombre = g.Nombre
+        };
+
+        editando = true;
+    }
+
+    async Task Eliminar(int id)
+    {
+        await Api.EliminarGrupo(id);
+        await Cargar();
+    }
+}

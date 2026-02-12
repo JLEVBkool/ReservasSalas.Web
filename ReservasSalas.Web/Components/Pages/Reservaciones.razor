@@ -1,0 +1,48 @@
+﻿@page "/reservaciones"
+@rendermode InteractiveServer
+@inject ApiService Api
+
+<h3>Reservaciones</h3>
+
+@if (reservaciones == null)
+{
+    <p>Cargando...</p>
+}
+else if (!reservaciones.Any())
+{
+    <p>No hay reservaciones registradas.</p>
+}
+else
+{
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Sala</th>
+                <th>Grupo</th>
+                <th>Inicio</th>
+                <th>Fin</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in reservaciones)
+            {
+                <tr>
+                    <td>@r.Sala?.Nombre</td>
+                    <td>@r.Grupo?.Nombre</td>
+                    <td>@r.FechaInicio.ToString("dd/MM/yyyy HH:mm")</td>
+                    <td>@r.FechaFin.ToString("dd/MM/yyyy HH:mm")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+
+    List<Reservacion>? reservaciones;
+
+    protected override async Task OnInitializedAsync()
+    {
+        reservaciones = await Api.GetReservaciones();
+    }
+}
